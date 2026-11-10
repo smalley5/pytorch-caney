@@ -107,6 +107,9 @@ def test_lightning_fit_enables_progress_and_requested_devices(monkeypatch, tmp_p
         cli, "TensorBoardLogger", Mock(return_value=tensorboard_logger)
     )
     monkeypatch.setattr(cli, "CSVLogger", Mock(return_value=csv_logger))
+    checkpoint_callback = object()
+    checkpoint_class = Mock(return_value=checkpoint_callback)
+    monkeypatch.setattr(cli, "ModelCheckpoint", checkpoint_class)
     monkeypatch.setattr(cli, "Trainer", trainer_class)
 
     cli.lightning_fit(config, str(tmp_path), args)
@@ -114,8 +117,19 @@ def test_lightning_fit_enables_progress_and_requested_devices(monkeypatch, tmp_p
     trainer_kwargs = trainer_class.call_args.kwargs
     assert trainer_kwargs["devices"] == 4
     assert trainer_kwargs["enable_progress_bar"] is True
+    assert trainer_kwargs["enable_checkpointing"] is True
     assert trainer_kwargs["accelerator"] == "cpu"
     assert trainer_kwargs["logger"] == [tensorboard_logger, csv_logger]
+    assert trainer_kwargs["callbacks"] == [checkpoint_callback]
+    checkpoint_class.assert_called_once_with(
+        dirpath=tmp_path / "checkpoints",
+        filename="epoch-{epoch:04d}",
+        auto_insert_metric_name=False,
+        every_n_epochs=config.SAVE_FREQ,
+        save_on_train_epoch_end=True,
+        save_top_k=-1,
+        save_last=True,
+    )
     tensorboard_logger.experiment.add_custom_scalars_multilinechart.assert_called_once()
     trainer.fit.assert_called_once_with(
         model=trainer.fit.call_args.kwargs["model"],

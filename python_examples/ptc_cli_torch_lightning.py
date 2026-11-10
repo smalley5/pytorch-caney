@@ -6,6 +6,7 @@ from pathlib import Path
 
 import torch
 from lightning.pytorch import Trainer
+from lightning.pytorch.callbacks import ModelCheckpoint
 from lightning.pytorch.loggers import CSVLogger, TensorBoardLogger
 from torch.optim.lr_scheduler import (
     CosineAnnealingLR,
@@ -329,6 +330,15 @@ def lightning_fit(config, output_dir: str, args):
         version="",
         flush_logs_every_n_steps=1,
     )
+    checkpoint_callback = ModelCheckpoint(
+        dirpath=Path(output_dir) / "checkpoints",
+        filename="epoch-{epoch:04d}",
+        auto_insert_metric_name=False,
+        every_n_epochs=config.SAVE_FREQ,
+        save_on_train_epoch_end=True,
+        save_top_k=-1,
+        save_last=True,
+    )
     strategy = get_strategy(config)
     trainer = Trainer(
         accelerator=accelerator,
@@ -343,7 +353,8 @@ def lightning_fit(config, output_dir: str, args):
         log_every_n_steps=config.PRINT_FREQ,
         default_root_dir=output_dir,
         logger=[tensorboard_logger, csv_logger],
-        enable_checkpointing=False,
+        callbacks=[checkpoint_callback],
+        enable_checkpointing=True,
         enable_progress_bar=True,
         enable_autolog_hparams=False,
     )

@@ -8,6 +8,7 @@ MODEL:
   IN_CHANS: 14
   OUTPUT_BINS: 206
   DROP_PATH_RATE: 0.1
+  RESUME: '/usr/WS1/smalley5/pytorch-caney/python_examples/3dcloud-fcn-baseline/3dcloud_task_fcn_baseline_128_scaled_bt_minmax_LOCAL_TEST_KEVIN/checkpoints/last.ckpt'
 DATA:
   BATCH_SIZE: 32  # Reduced from 32 for small dataset
   DATA_PATHS: [/p/lustre5/smalley5/ecg_splits/training]
@@ -25,7 +26,7 @@ DATA:
 TRAIN:
   ACCELERATOR: 'gpu'
   STRATEGY: 'auto'
-  EPOCHS: 20  # Reduced from 50 for quick test
+  EPOCHS: 50  # Reduced from 50 for quick test
   WARMUP_EPOCHS: 10  # Reduced from 10
   BASE_LR: 3e-4
   MIN_LR: 2e-4

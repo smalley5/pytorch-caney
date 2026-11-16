@@ -135,9 +135,9 @@ dmypy.json
 3dcloud-fcn-baseline/
 
 # Generated evaluation figures
-python_examples/earthcare_3dcloud_evaluation/**/*.png
-python_examples/earthcare_3dcloud_evaluation/*.pdf
-python_examples/plot_metrics/metric_figs/*.png
+3d_cloud_experiments/cloud_mask_prediction/**/*.png
+3d_cloud_experiments/cloud_mask_prediction/*.pdf
+3d_cloud_experiments/cloud_mask_prediction/plot_metrics/metric_figs/*.png
 
 # Generated_mim_files
 MIM_example/day_figures/

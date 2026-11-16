@@ -8,7 +8,7 @@ MODEL:
   IN_CHANS: 14
   OUTPUT_BINS: 206
   DROP_PATH_RATE: 0.1
-  RESUME: '/usr/WS1/smalley5/pytorch-caney/python_examples/3dcloud-fcn-baseline/3dcloud_task_fcn_baseline_128_scaled_bt_minmax_LOCAL_TEST_KEVIN/checkpoints/last.ckpt'
+  RESUME: '/usr/WS1/smalley5/pytorch-caney/3d_cloud_experiments/cloud_mask_prediction/3dcloud-fcn-baseline/3dcloud_task_fcn_baseline_128_scaled_bt_minmax_LOCAL_TEST_KEVIN/checkpoints/last.ckpt'
 DATA:
   BATCH_SIZE: 32  # Reduced from 32 for small dataset
   DATA_PATHS: [/p/lustre5/smalley5/ecg_splits/training]

@@ -138,3 +138,7 @@ dmypy.json
 python_examples/earthcare_3dcloud_evaluation/**/*.png
 python_examples/earthcare_3dcloud_evaluation/*.pdf
 python_examples/plot_metrics/metric_figs/*.png
+
+# Generated_mim_files
+MIM_example/day_figures/
+MIM_example/night_figures/

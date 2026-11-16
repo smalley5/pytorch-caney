@@ -19,11 +19,11 @@ from torch.optim.lr_scheduler import (
 )
 
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from python_examples.ptc_cli_torch import (
+from ptc_cli_torch import (
     build_dataloaders,
     inspect_loader_batch,
     override_config,
@@ -335,7 +335,9 @@ def lightning_fit(config, output_dir: str, args):
     if args.disable_validation:
         limit_val_batches = 0
     if config.VALIDATION_FREQ < 1 and not args.disable_validation:
-        raise ValueError("VALIDATION_FREQ must be at least 1 when validation is enabled.")
+        raise ValueError(
+            "VALIDATION_FREQ must be at least 1 when validation is enabled."
+        )
 
     writer_dir = resolve_writer_dir(config, output_dir)
     tensorboard_logger = TensorBoardLogger(

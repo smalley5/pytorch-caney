@@ -1,3 +1,4 @@
+import csv
 from unittest.mock import Mock
 
 import torch
@@ -78,8 +79,34 @@ def test_tensorboard_loss_chart_combines_train_and_validation():
     )
 
 
+def test_cumulative_csv_logger_appends_to_existing_metrics(tmp_path):
+    log_dir = tmp_path / "metrics"
+    log_dir.mkdir()
+    metrics_path = log_dir / "metrics.csv"
+    metrics_path.write_text("epoch,step,train_loss\n0,10,0.5\n")
+    logger = cli.CumulativeCSVLogger(
+        save_dir=tmp_path,
+        name="metrics",
+        version="",
+        flush_logs_every_n_steps=1,
+    )
+
+    logger.log_metrics({"epoch": 1, "train_loss": 0.4}, step=20)
+    logger.finalize("success")
+
+    with metrics_path.open(newline="") as file_obj:
+        rows = list(csv.DictReader(file_obj))
+    assert rows == [
+        {"epoch": "0", "step": "10", "train_loss": "0.5"},
+        {"epoch": "1", "step": "20", "train_loss": "0.4"},
+    ]
+
+
 def test_lightning_fit_enables_progress_and_requested_devices(monkeypatch, tmp_path):
     config = make_config()
+    config.defrost()
+    config.MODEL.RESUME = str(tmp_path / "resume.ckpt")
+    config.freeze()
     args = cli.parse_args(
         [
             "--config-path",
@@ -106,7 +133,8 @@ def test_lightning_fit_enables_progress_and_requested_devices(monkeypatch, tmp_p
     monkeypatch.setattr(
         cli, "TensorBoardLogger", Mock(return_value=tensorboard_logger)
     )
-    monkeypatch.setattr(cli, "CSVLogger", Mock(return_value=csv_logger))
+    csv_logger_class = Mock(return_value=csv_logger)
+    monkeypatch.setattr(cli, "CumulativeCSVLogger", csv_logger_class)
     checkpoint_callback = object()
     checkpoint_class = Mock(return_value=checkpoint_callback)
     monkeypatch.setattr(cli, "ModelCheckpoint", checkpoint_class)
@@ -121,6 +149,12 @@ def test_lightning_fit_enables_progress_and_requested_devices(monkeypatch, tmp_p
     assert trainer_kwargs["accelerator"] == "cpu"
     assert trainer_kwargs["logger"] == [tensorboard_logger, csv_logger]
     assert trainer_kwargs["callbacks"] == [checkpoint_callback]
+    csv_logger_class.assert_called_once_with(
+        save_dir=str(tmp_path),
+        name="metrics",
+        version="",
+        flush_logs_every_n_steps=1,
+    )
     checkpoint_class.assert_called_once_with(
         dirpath=tmp_path / "checkpoints",
         filename="epoch-{epoch:04d}",
@@ -135,4 +169,6 @@ def test_lightning_fit_enables_progress_and_requested_devices(monkeypatch, tmp_p
         model=trainer.fit.call_args.kwargs["model"],
         train_dataloaders=train_loader,
         val_dataloaders=val_loader,
+        ckpt_path=config.MODEL.RESUME,
+        weights_only=False,
     )

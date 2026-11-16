@@ -1,13 +1,16 @@
 import argparse
+import csv
 import os
 import sys
 import warnings
 from pathlib import Path
 
 import torch
+from lightning.fabric.loggers.logger import rank_zero_experiment
 from lightning.pytorch import Trainer
 from lightning.pytorch.callbacks import ModelCheckpoint
 from lightning.pytorch.loggers import CSVLogger, TensorBoardLogger
+from lightning.pytorch.loggers.csv_logs import ExperimentWriter
 from torch.optim.lr_scheduler import (
     CosineAnnealingLR,
     MultiStepLR,
@@ -23,7 +26,6 @@ if str(REPO_ROOT) not in sys.path:
 from python_examples.ptc_cli_torch import (
     build_dataloaders,
     inspect_loader_batch,
-    maybe_load_checkpoint,
     override_config,
     resolve_max_batches,
     seed_everything,
@@ -36,6 +38,27 @@ from pytorch_caney.utils import get_strategy
 
 SUPPORTED_PIPELINES = {"3dcloud_track"}
 SUPPORTED_DATAMODULES = {"abitoa3dcloud_track"}
+
+
+class CumulativeExperimentWriter(ExperimentWriter):
+    def _check_log_dir_exists(self):
+        pass
+
+    def __init__(self, log_dir: str):
+        super().__init__(log_dir)
+        if self._fs.isfile(self.metrics_file_path):
+            with self._fs.open(self.metrics_file_path, "r", newline="") as file_obj:
+                self.metrics_keys = next(csv.reader(file_obj), [])
+
+
+class CumulativeCSVLogger(CSVLogger):
+    @property
+    @rank_zero_experiment
+    def experiment(self):
+        if self._experiment is None:
+            self._fs.makedirs(self.root_dir, exist_ok=True)
+            self._experiment = CumulativeExperimentWriter(log_dir=self.log_dir)
+        return self._experiment
 
 
 def parse_args(argv=None):
@@ -305,8 +328,6 @@ def lightning_fit(config, output_dir: str, args):
         config, output_dir=output_dir, inspect_mode=False
     )
     model = LightningDenseTrackTask(config, no_backward=args.no_backward)
-    if config.MODEL.RESUME:
-        maybe_load_checkpoint(model.model, config.MODEL.RESUME, torch.device("cpu"))
 
     accelerator = resolve_accelerator(args.device, config)
     precision = resolve_precision(config, accelerator)
@@ -324,7 +345,8 @@ def lightning_fit(config, output_dir: str, args):
         default_hp_metric=False,
     )
     add_tensorboard_loss_chart(tensorboard_logger)
-    csv_logger = CSVLogger(
+    csv_logger_class = CumulativeCSVLogger if config.MODEL.RESUME else CSVLogger
+    csv_logger = csv_logger_class(
         save_dir=output_dir,
         name="metrics",
         version="",
@@ -367,6 +389,8 @@ def lightning_fit(config, output_dir: str, args):
         model=model,
         train_dataloaders=train_loader,
         val_dataloaders=None if args.disable_validation else val_loader,
+        ckpt_path=config.MODEL.RESUME or None,
+        weights_only=False,
     )
 
 

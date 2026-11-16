@@ -133,3 +133,8 @@ dmypy.json
 
 #outut directories
 3dcloud-fcn-baseline/
+
+# Generated evaluation figures
+python_examples/earthcare_3dcloud_evaluation/**/*.png
+python_examples/earthcare_3dcloud_evaluation/*.pdf
+python_examples/plot_metrics/metric_figs/*.png

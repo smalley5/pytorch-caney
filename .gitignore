@@ -139,6 +139,10 @@ dmypy.json
 3d_cloud_experiments/cloud_mask_prediction/*.pdf
 3d_cloud_experiments/cloud_mask_prediction/plot_metrics/metric_figs/*.png
 
+3d_cloud_experiments/zero-inflated_beta_MDN_reflectivity_prediction/**/*.png
+3d_cloud_experiments/zero-inflated_beta_MDN_reflectivity_prediction/*.pdf
+3d_cloud_experiments/zero-inflated_beta_MDN_reflectivity_prediction/plot_metrics/metric_figs/*.png
+
 # Generated_mim_files
 MIM_example/day_figures/
 MIM_example/night_figures/

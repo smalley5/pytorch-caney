@@ -19,6 +19,16 @@ _C.DATA.BATCH_SIZE = 128
 _C.DATA.DATA_PATHS = ['']
 # Path(s) to the validation/test dataset
 _C.DATA.TEST_DATA_PATHS = ['']
+# Independent validation paths for experiments that require three-way splits.
+_C.DATA.VAL_DATA_PATHS = ['']
+# Optional newline-delimited file manifests. Paths override directory scans.
+_C.DATA.TRAIN_MANIFEST = ''
+_C.DATA.VAL_MANIFEST = ''
+_C.DATA.TEST_MANIFEST = ''
+# Reject overlap by resolved file, sample name, and configured group metadata.
+_C.DATA.CHECK_SPLIT_LEAKAGE = True
+_C.DATA.SPLIT_GROUP_KEY = 'requested_scan_time'
+_C.DATA.SPLIT_GROUP_GRANULARITY = 'date'
 # Path(s) to dataset masks
 _C.DATA.MASK_PATHS = ['']
 # Path to validation numpy dataset
@@ -55,6 +65,8 @@ _C.DATA.CURTAIN_AGGREGATION = 'majority'
 _C.DATA.CURTAIN_AGGREGATION_THRESHOLD = 0.5
 # Optionally return collate-safe metadata alongside dense labels.
 _C.DATA.RETURN_METADATA = False
+# Use packed along-track profiles rather than dense image target volumes.
+_C.DATA.SPARSE_SUPERVISION = False
 # [SimMIM] Mask patch size for MaskGenerator
 _C.DATA.MASK_PATCH_SIZE = 32
 # [SimMIM] Mask ratio for MaskGenerator
@@ -93,6 +105,35 @@ _C.MODEL.OUTPUT_BINS = 206
 _C.MODEL.HEAD_KERNEL_SIZE = 1
 # Dropout before the dense profile head convolution.
 _C.MODEL.HEAD_DROPOUT = 0.0
+# Zero-inflated beta-mixture head settings.
+_C.MODEL.MIXTURE_COMPONENTS = 3
+_C.MODEL.INFERENCE_CHUNK_SIZE = 1024
+
+# -----------------------------------------------------------------------------
+# EarthCARE radar-reflectivity experiment settings
+# -----------------------------------------------------------------------------
+_C.REFLECTIVITY = CN()
+_C.REFLECTIVITY.TARGET_KEY = 'cloud_radar_reflectivity_1km'
+_C.REFLECTIVITY.HEIGHT_KEY = 'height'
+_C.REFLECTIVITY.TRACK_ROW_KEY = 'chip_row_idx'
+_C.REFLECTIVITY.TRACK_COL_KEY = 'chip_col_idx'
+_C.REFLECTIVITY.QUALITY_MASK_KEY = ''
+_C.REFLECTIVITY.QUALITY_VALID_VALUES = []
+_C.REFLECTIVITY.FLOOR_DBZ = -60.0
+_C.REFLECTIVITY.CEILING_DBZ = 40.0
+_C.REFLECTIVITY.EPSILON = 1e-5
+_C.REFLECTIVITY.MIN_CONCENTRATION = 1e-4
+_C.REFLECTIVITY.NAN_TO_FLOOR = True
+_C.REFLECTIVITY.FILL_VALUES = []
+_C.REFLECTIVITY.REJECT_ABOVE_CEILING = True
+# Profiles sharing a GOES pixel remain distinct observations.
+_C.REFLECTIVITY.DUPLICATE_POLICY = 'preserve'
+# "profile" weights every observation equally; "pixel" divides duplicate hits.
+_C.REFLECTIVITY.DUPLICATE_WEIGHTING = 'profile'
+_C.REFLECTIVITY.EXPECT_DESCENDING_HEIGHTS = True
+_C.REFLECTIVITY.HEIGHT_SPACING_METERS = 100.0
+_C.REFLECTIVITY.HEIGHT_TOLERANCE_METERS = 1e-3
+_C.REFLECTIVITY.SAVE_FULL_IMAGE = False
 
 # Swin Transformer V2 parameters
 _C.MODEL.SWINV2 = CN()

@@ -1,0 +1,53 @@
+PIPELINE: 'earthcare_reflectivity'
+DATAMODULE: 'abitoa_reflectivity_track'
+MODEL:
+  ENCODER: 'fcn'
+  DECODER: 'denseprofiledecoder'
+  HEAD: 'sparse_reflectivity_mixture_head'
+  NAME: 'earthcare-reflectivity-fcn-zibm'
+  IN_CHANS: 14
+  OUTPUT_BINS: 206
+  MIXTURE_COMPONENTS: 3
+  INFERENCE_CHUNK_SIZE: 512
+  RESUME: '/usr/WS1/smalley5/pytorch-caney/3d_cloud_experiments/zero-inflated_beta_MDN_reflectivity_prediction/3d_cloud_experiments/zero-inflated_beta_MDN_reflectivity_prediction/outputs/earthcare-reflectivity-fcn-zibm/earthcareReflectivity/checkpoints/last.ckpt'
+DATA:
+  BATCH_SIZE: 32
+  DATA_PATHS: ['/p/lustre5/smalley5/ecg_splits/training']
+  VAL_DATA_PATHS: ['/p/lustre5/smalley5/ecg_splits/validation']
+  TEST_DATA_PATHS: ['/p/lustre5/smalley5/ecg_splits/testing']
+  IMG_SIZE: 128
+  NUM_WORKERS: 0
+  PIN_MEMORY: False
+  INPUT_CHANNELS: [2, 3, 1, 5, 6, 7, 4, 9, 10, 11, 12, 14, 15, 16]
+  SPARSE_SUPERVISION: True
+  CHECK_SPLIT_LEAKAGE: True
+  SPLIT_GROUP_KEY: 'requested_scan_time'
+  SPLIT_GROUP_GRANULARITY: 'date'
+REFLECTIVITY:
+  TARGET_KEY: 'cloud_radar_reflectivity_1km'
+  FLOOR_DBZ: -60.0
+  CEILING_DBZ: 40.0
+  EPSILON: 1e-5
+  MIN_CONCENTRATION: 1e-4
+  NAN_TO_FLOOR: True
+  REJECT_ABOVE_CEILING: True
+  DUPLICATE_POLICY: 'preserve'
+  DUPLICATE_WEIGHTING: 'profile'
+TRAIN:
+  ACCELERATOR: 'gpu'
+  STRATEGY: 'auto'
+  EPOCHS: 200
+  BASE_LR: 3e-4
+  MIN_LR: 1e-5
+  WEIGHT_DECAY: 0.01
+  LIMIT_TRAIN_BATCHES: False
+  LR_SCHEDULER:
+    NAME: 'none'
+PRECISION: '32-true'
+AMP_ENABLE: False
+PRINT_FREQ: 1
+SAVE_FREQ: 5
+VALIDATION_FREQ: 1
+OUTPUT: '3d_cloud_experiments/zero-inflated_beta_MDN_reflectivity_prediction/outputs'
+TAG: 'earthcareReflectivity'
+SEED: 42

@@ -13,8 +13,8 @@ def main():
     )
 
     metrics_df = pd.read_csv(metrics_file)
-    print(metrics_df)
-    return
+    # print(metrics_df)
+    # return
 
     train_df = metrics_df[
         [

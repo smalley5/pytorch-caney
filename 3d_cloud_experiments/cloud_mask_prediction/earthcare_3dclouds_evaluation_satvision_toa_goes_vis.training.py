@@ -10,11 +10,11 @@ from torch.utils.data import DataLoader, Subset
 from tqdm.auto import tqdm
 
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from python_examples.ptc_cli_torch_lightning import LightningDenseTrackTask
+from ptc_cli_torch_lightning import LightningDenseTrackTask
 from pytorch_caney.configs.config import _C, _update_config_from_file
 from pytorch_caney.datasets.abi_3dcloud_track_dataset import (
     AbiToa3DCloudTrackDataset,
@@ -32,8 +32,8 @@ MODEL_PATH = (
     / "last.ckpt"
 )
 CONFIG_PATH = REPO_ROOT / "configs" / "LOCAL_3dcloudtask_fcn_baseline_test.kevin.yaml"
-TESTING_PATH = Path("/p/lustre5/smalley5/ecg_splits/testing")
-OUTPUT = SCRIPT_DIR / "earthcare_3dcloud_evaluation"
+TESTING_PATH = Path("/p/lustre5/smalley5/ecg_splits/training")
+OUTPUT = SCRIPT_DIR / "earthcare_3dcloud_evaluation/training"
 
 
 def parse_args(argv=None):
@@ -45,7 +45,7 @@ def parse_args(argv=None):
     )
     parser.add_argument("--config-path", type=Path, default=CONFIG_PATH)
     parser.add_argument("--checkpoint-path", type=Path, default=MODEL_PATH)
-    parser.add_argument("--testing-path", type=Path, default=TESTING_PATH)
+    parser.add_argument("--training-path", type=Path, default=TESTING_PATH)
     parser.add_argument("--output-dir", type=Path, default=OUTPUT)
     parser.add_argument(
         "--device",
@@ -81,7 +81,7 @@ def parse_args(argv=None):
 
 
 def validate_args(args):
-    for name in ("config_path", "checkpoint_path", "testing_path"):
+    for name in ("config_path", "checkpoint_path", "training_path"):
         if not getattr(args, name).exists():
             raise FileNotFoundError(
                 f"{name.replace('_', ' ')} does not exist: {getattr(args, name)}"
@@ -104,11 +104,11 @@ def resolve_device(device_arg: str) -> torch.device:
     return torch.device(device_arg)
 
 
-def load_config(config_path: Path, testing_path: Path):
+def load_config(config_path: Path, training_path: Path):
     config = _C.clone()
     _update_config_from_file(config, str(config_path))
     config.defrost()
-    config.DATA.TEST_DATA_PATHS = [str(testing_path)]
+    config.DATA.TEST_DATA_PATHS = [str(training_path)]
     config.DATA.RETURN_METADATA = False
     config.freeze()
     return config
@@ -355,6 +355,7 @@ def write_prediction_pngs(
         for index in tqdm(indices, desc="Plotting", unit="sample", leave=False):
             sample = dataset.load_track_sample(index)
             logits = model(sample["image"].unsqueeze(0).to(device)).squeeze(0)
+
             output_path = output_dir / f"{Path(sample['sample_path']).stem}.png"
             save_track_prediction_png(
                 output_path,
@@ -371,7 +372,7 @@ def main(argv=None):
     validate_args(args)
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
-    config = load_config(args.config_path, args.testing_path)
+    config = load_config(args.config_path, args.training_path)
     device = resolve_device(args.device)
     dataset = build_test_dataset(config, args.output_dir)
     evaluation_dataset = dataset

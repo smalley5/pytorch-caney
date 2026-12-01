@@ -158,20 +158,25 @@ def build_track_prediction_figure(sample, prediction, config):
     curtain_valid = sample["curtain_valid"].T
     curtain_pred = extract_curtain_from_dense(prediction, rows, cols)
     curtain_pred = 1.0 / (1.0 + np.exp(-np.asarray(curtain_pred)))
-    curtain_diff = np.where(curtain_valid, curtain_pred - curtain_truth, np.nan)
-    print(np.unique(curtain_truth))
-    print("\n" * 3)
-    print(np.unique(curtain_pred))
-    exit()
 
+    # curtain_pred[curtain_pred <= 0.5] = 0
+    # curtain_pred[curtain_pred > 0.5] = 1
+
+    # predicted_binary = logits.clone()
+    # print(torch.unique(predicted_binary))
+    # exit()
+    # predicted_binary[logits <= 0.5] = 0
+    # predicted_binary[logits > 0.5] = 1
+
+    curtain_diff = np.where(curtain_valid, curtain_pred - curtain_truth, np.nan)
     chip_display, chip_title = render_chip_for_plotting(
         sample["selected_chip"],
         config,
         sample["mean_sza"],
     )
 
-    fig, axes = plt.subplots(2, 2, figsize=(16, 10))
-    ax_chip, ax_truth, ax_pred, ax_diff = axes.flatten()
+    fig, axes = plt.subplots(1, 3, figsize=(16, 4))
+    ax_chip, ax_truth, ax_pred = axes.flatten()
 
     if chip_display.ndim == 3:
         ax_chip.imshow(chip_display)
@@ -182,22 +187,26 @@ def build_track_prediction_figure(sample, prediction, config):
     add_geographic_ticks(ax_chip, sample["raw_chip"])
 
     ax_truth.imshow(curtain_truth, aspect="auto", cmap="viridis", vmin=0, vmax=1)
-    ax_truth.set_title("EarthCARE curtain")
+    ax_truth.set_title("EarthCARE curtain Cloud Mask")
 
-    ax_pred.imshow(curtain_pred, aspect="auto", cmap="viridis", vmin=0, vmax=1)
-    ax_pred.set_title("Predicted curtain")
-
-    diff_image = ax_diff.imshow(
-        curtain_diff,
-        aspect="auto",
-        cmap="coolwarm",
-        vmin=-1,
-        vmax=1,
+    pred_image = ax_pred.imshow(
+        curtain_pred, aspect="auto", cmap="viridis", vmin=0, vmax=1
     )
-    ax_diff.set_title("Prediction - truth")
-    fig.colorbar(diff_image, ax=ax_diff, fraction=0.046, pad=0.04)
+    ax_pred.set_title("Predicted curtain Cloud Probability")
 
-    for axis in (ax_truth, ax_pred, ax_diff):
+    fig.colorbar(pred_image, ax=ax_pred, fraction=0.046, pad=0.04, label="P(Cloud)")
+
+    # diff_image = ax_diff.imshow(
+    #    curtain_diff,
+    #    aspect="auto",
+    #    cmap="coolwarm",
+    #    vmin=-1,
+    #    vmax=1,
+    # )
+    # ax_diff.set_title("Prediction - truth")
+    # fig.colorbar(diff_image, ax=ax_diff, fraction=0.046, pad=0.04)
+
+    for axis in (ax_truth, ax_pred):
         add_curtain_ticks(
             axis,
             sample["raw_chip"],
@@ -206,7 +215,7 @@ def build_track_prediction_figure(sample, prediction, config):
             sample["heights"],
         )
 
-    fig.tight_layout()
+    # fig.tight_layout()
     return fig
 
 
